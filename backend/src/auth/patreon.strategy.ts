@@ -7,7 +7,7 @@ import { PatreonService } from '../patreon/patreon.service';
 @Injectable()
 export class PatreonStrategy extends PassportStrategy(Strategy, 'patreon') {
   constructor(
-    config: ConfigService,
+    private readonly config: ConfigService,
     private readonly patreonService: PatreonService,
   ) {
     super({
@@ -31,6 +31,13 @@ export class PatreonStrategy extends PassportStrategy(Strategy, 'patreon') {
   // but Patreon always returns an empty profile object — use accessToken directly.
   async validate(accessToken: string): Promise<any> {
     const user = await this.patreonService.fetchIdentity(accessToken);
+    const requiredUrl = this.config.get<string>('CREATOR_PROFILE_URL');
+    const isSupporter = user.memberships.some(
+      (m) => m.creatorProfileUrl === requiredUrl,
+    );
+    if (!isSupporter) {
+      return { accessDenied: true };
+    }
     return { ...user, accessToken };
   }
 }

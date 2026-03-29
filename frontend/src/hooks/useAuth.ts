@@ -9,10 +9,14 @@ export function useAuth() {
   const [user, setUser] = useState<PatreonUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
+  const [creatorUrl, setCreatorUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlToken = params.get('token');
+    const errorParam = params.get('error');
+    const creatorUrlParam = params.get('creatorUrl');
 
     let activeToken: string | null;
 
@@ -27,6 +31,12 @@ export function useAuth() {
         '',
         newSearch ? `?${newSearch}` : window.location.pathname,
       );
+    } else if (errorParam === 'not_supporter') {
+      setAccessDenied(true);
+      setCreatorUrl(creatorUrlParam);
+      window.history.replaceState({}, '', window.location.pathname);
+      setLoading(false);
+      return;
     } else {
       activeToken = localStorage.getItem(STORAGE_KEY);
       if (activeToken) setToken(activeToken);
@@ -72,5 +82,5 @@ export function useAuth() {
     setLoading(false);
   }
 
-  return { token, user, loading, error, logout };
+  return { token, user, loading, error, logout, accessDenied, creatorUrl };
 }

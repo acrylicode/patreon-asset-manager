@@ -22,8 +22,16 @@ export class AuthController {
   @Get('patreon/callback')
   @UseGuards(AuthGuard('patreon'))
   patreonCallback(@Req() req: Request, @Res() res: Response) {
-    const token = this.authService.generateJwt(req.user as any);
+    const user = req.user as any;
     const frontendUrl = this.config.get<string>('FRONTEND_URL')!;
+    if (user?.accessDenied) {
+      const creatorUrl = this.config.get<string>('CREATOR_PROFILE_URL')!;
+      res.redirect(
+        `${frontendUrl}?error=not_supporter&creatorUrl=${encodeURIComponent(creatorUrl)}`,
+      );
+      return;
+    }
+    const token = this.authService.generateJwt(user);
     res.redirect(`${frontendUrl}?token=${token}`);
   }
 }
